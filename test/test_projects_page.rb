@@ -9,12 +9,23 @@ require 'securerandom'
 require_relative 'test__helper'
 
 require_relative '../0rsk'
+require_relative '../objects/projects'
 
 class Rsk::ProjectsPageTest < TestCase
   include Rack::Test::Methods
 
   def app
     Sinatra::Application
+  end
+
+  def test_limits_the_title_field_to_the_projects_max
+    login = "u#{SecureRandom.hex(8)}"
+    set_cookie("glogin=#{login}")
+    get('/projects')
+    assert_equal(200, last_response.status, last_response.body)
+    input = Nokogiri::HTML.parse(last_response.body).xpath("//input[@name='title']").first
+    refute_nil(input, last_response.body)
+    assert_equal(Rsk::Projects::MAX.to_s, input['maxlength'])
   end
 
   def test_puts_the_delete_button_inside_its_form
